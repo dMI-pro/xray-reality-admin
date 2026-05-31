@@ -1,0 +1,37 @@
+# Secrets and runtime data
+.env
+*.env
+!*.env.example
+
+# VPN credentials and client configs (generated on server)
+*-xray-link.txt
+*-xray.txt
+*-xray-client.json
+*-xray-client-info.txt
+*-credentials.txt
+xray-qr.png
+*-xray-qr.png
+xray-client-info.txt
+vpn-admin-credentials.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.sqlite3
+
+# vpn-admin runtime data
+vpn-admin/data/
+*.db
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Logs
+*.log

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — VPN Admin{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="grid">
+  <div class="card">
+    <div class="muted">Xray</div>
+    <div class="stat {% if data.server.xray_active %}ok{% else %}bad{% endif %}">{{ data.server.xray_state }}</div>
+  </div>
+  <div class="card">
+    <div class="muted">Active users</div>
+    <div class="stat">{{ data.active_count }}</div>
+  </div>
+  <div class="card">
+    <div class="muted">Traffic (month, {{ data.server.traffic.billing_label }})</div>
+    <div class="stat {{ data.server.traffic.quota_class }}">{{ data.server.traffic.monthly_human }}</div>
+    <div class="muted" style="font-size:12px;margin-top:6px;">из {{ data.server.traffic.limit_gb }} GB</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Server</h2>
+  <p><strong>IP:</strong> <code>{{ data.server.server_ip }}</code></p>
+  <p><strong>SNI:</strong> <code>{{ data.server.sni }}</code></p>
+  <p><strong>BBR:</strong> <code>{{ data.server.bbr }}</code></p>
+  <p><strong>Uptime:</strong> {{ data.server.uptime }}</p>
+  <p><strong>RAM:</strong> {{ data.server.memory }}</p>
+  <p><strong>Disk:</strong> {{ data.server.disk }}</p>
+  <p><strong>Traffic quota ({{ data.server.traffic.billing_label }}):</strong> <span class="{{ data.server.traffic.quota_class }}">{{ data.server.traffic_quota_short }}</span> ({{ data.server.traffic.used_percent }}%)</p>
+  <div class="progress"><div class="progress-bar {{ data.server.traffic.quota_class }}" style="width: {{ [data.server.traffic.used_percent, 100]|min }}%;"></div></div>
+  <p class="muted" style="margin-top:8px;">Лимит VPS за месяц ({{ data.server.traffic.monthly_label }}). Осталось: {{ data.server.traffic.remaining_human }}</p>
+  <p class="muted">Счётчик сбрасывается 1-го числа и при первой установке панели. Считается только {{ data.server.traffic.billing_label }} трафик — как в панели провайдера.</p>
+  <p><strong>Since VPS reboot ({{ data.server.traffic.interface }}, справочно):</strong> {{ data.server.traffic.since_boot_detail }}</p>
+  <p class="muted" style="margin-top:-8px;">Сбрасывается только при перезагрузке VPS. Перезапуск Xray или панели не влияет. Вручную обнулить нельзя — это счётчики ядра Linux.</p>
+</div>
+{% endblock %}
