@@ -397,7 +397,30 @@ ss -tlnp | grep 8080
 ufw allow 8080/tcp   # если ufw active
 ```
 
-**VPN не подключается**
+**VPN не подключается / TLS handshake error**
+
+Частая причина после смены SNI (`set-reality-sni.sh`):
+
+1. На телефоне **удалите старый профиль** VPN полностью (не «обновить» — удалить и импорт заново)
+2. В панели **Copy link** — в URL должно быть `sni=www.cloudflare.com` (или тот SNI, что на сервере)
+3. Импортируйте новую ссылку в v2rayNG / Happ Plus
+4. Android: Private DNS → **Выкл.**
+
+Проверка на сервере:
+
+```bash
+systemctl status xray
+/usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+grep -A6 realitySettings /usr/local/etc/xray/config.json
+```
+
+Откат SNI на рабочий (cloudflare):
+
+```bash
+bash /opt/xray-reality-admin/scripts/set-reality-sni.sh www.cloudflare.com
+```
+
+На ceh-vps проверен dest: **cloudflare** стабильнее; microsoft тоже доступен, но после смены SNI клиенты обязаны переимпортировать ключ.
 
 ```bash
 journalctl -u xray -n 30

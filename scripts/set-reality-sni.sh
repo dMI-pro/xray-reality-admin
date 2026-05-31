@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Switch Reality mask (SNI/dest) on an already installed Xray
 # Usage: bash scripts/set-reality-sni.sh [sni-host]
-# Example: bash scripts/set-reality-sni.sh www.microsoft.com
+# Example: bash scripts/set-reality-sni.sh www.cloudflare.com
+#
+# IMPORTANT: After running, users must DELETE the old profile in v2rayNG/Happ
+# and import a fresh link from the panel (Copy link / Show QR).
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then
@@ -9,14 +12,22 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
-SNI="${1:-www.microsoft.com}"
+SNI="${1:-www.cloudflare.com}"
 DEST="${SNI}:443"
 XRAY_CONFIG="/usr/local/etc/xray/config.json"
 SERVER_JSON="/opt/vpn-admin/data/server.json"
+XRAY_BIN="/usr/local/bin/xray"
 
 if [[ ! -f "$XRAY_CONFIG" ]]; then
   echo "Xray config not found: $XRAY_CONFIG"
   exit 1
+fi
+
+echo "==> Checking dest $DEST"
+if ! curl -fsSI --connect-timeout 8 "https://${SNI}/" >/dev/null 2>&1; then
+  echo "WARNING: cannot reach https://${SNI}/ from this VPS"
+  echo "Reality may not work with this dest. Continue anyway? (ctrl+C to abort)"
+  sleep 3
 fi
 
 echo "==> Set Reality mask to $SNI"
@@ -48,10 +59,23 @@ if server_path.exists():
     server_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 PY
 
+echo "==> Validate config"
+"$XRAY_BIN" run -test -config "$XRAY_CONFIG"
+
 systemctl restart xray
 sleep 1
 
-echo "Xray: $(systemctl is-active xray)"
-echo "SNI : $SNI"
 echo
-echo "Users must re-import links from the panel (SNI changed in vless:// URL)."
+echo "============================================"
+echo " Reality SNI updated"
+echo "============================================"
+echo "Xray : $(systemctl is-active xray)"
+echo "SNI  : $SNI"
+echo "Dest : $DEST"
+echo
+echo "NEXT STEPS (required):"
+echo "  1. Open panel → Users → Copy link (or Show QR)"
+echo "  2. On phone: DELETE old VPN profile completely"
+echo "  3. Import the NEW link (check sni=$SNI in URL)"
+echo
+echo "TLS handshake error = old profile with wrong sni= still on phone."
