@@ -61,7 +61,82 @@ TRAFFIC_INTERFACE=           # пусто = авто (часто ens1, не eth0
 
 ---
 
-## Web-панель
+## Структура на VPS (ceh-vps)
+
+На одном сервере два независимых проекта:
+
+| Путь | Репозиторий | Ветка | Назначение |
+|------|-------------|-------|------------|
+| `/opt/xray-reality-admin/` | [GitHub](https://github.com/dMI-pro/xray-reality-admin) | **main** | Исходники VPN + скрипты обновления |
+| `/opt/vpn-admin/` | — (runtime) | — | Рабочая панель, `.env`, `users.db` |
+| `/opt/ceh-portal/` | gitflic (ceh-portal) | **staging** | Сайт в Docker |
+
+```
+GitHub main  ──git pull──►  /opt/xray-reality-admin/
+                                    │
+                          install-vpn-admin.sh
+                                    ▼
+                            /opt/vpn-admin/  ──►  systemctl restart vpn-admin-web
+                                    │
+                            sync config.json
+                                    ▼
+                              xray.service :443
+```
+
+**GitHub = одно место истины** для VPN. На VPS только pull + apply. Секреты и база пользователей остаются в `/opt/vpn-admin/`.
+
+---
+
+## Обновление после push в GitHub
+
+### На компьютере (разработка)
+
+```bash
+git add .
+git commit -m "feat: ..."
+git push origin main
+```
+
+### На VPS (применить изменения VPN)
+
+```bash
+ssh ceh-vps
+update-vpn
+```
+
+Или явно:
+
+```bash
+cd /opt/xray-reality-admin
+git pull origin main
+bash install-vpn-admin.sh
+```
+
+Перезапустить Xray тоже (если менялась логика sync конфига):
+
+```bash
+RESTART_XRAY=1 update-vpn
+```
+
+### Обновить сайт (ceh-portal)
+
+```bash
+update-portal              # ветка staging по умолчанию
+update-portal staging
+```
+
+### Первичная настройка репозитория на VPS (один раз)
+
+```bash
+ssh ceh-vps
+git clone https://github.com/dMI-pro/xray-reality-admin.git /opt/xray-reality-admin
+bash /opt/xray-reality-admin/scripts/setup-vps-repo.sh
+update-vpn
+```
+
+`setup-vps-repo.sh` создаёт команды `update-vpn` и `update-portal` в `/usr/local/bin/`.
+
+---
 
 Откройте `http://YOUR_SERVER_IP:8080`
 
@@ -278,22 +353,20 @@ sysctl net.ipv4.tcp_congestion_control   # bbr
 ## Структура проекта
 
 ```
-vpn-create/
+xray-reality-admin/
 ├── install-xray-reality.sh
 ├── install-vpn-admin.sh
+├── scripts/
+│   ├── setup-vps-repo.sh    # один раз на VPS
+│   ├── update-vpn.sh        # git pull + apply panel
+│   └── update-portal.sh     # git pull + docker compose
 ├── vpn-admin/
 │   ├── web.py
 │   ├── bot.py                  # опционально
 │   ├── .env.example
-│   ├── admin/
-│   │   ├── config.py
-│   │   ├── users.py
-│   │   ├── xray.py
-│   │   ├── service.py
-│   │   └── stats.py
-│   └── templates/
+│   └── admin/ ...
 ├── .gitignore
-├── PROMPT-new-vps.md           # промпт для AI-ассистента
+├── PROMPT-new-vps.md
 └── README.md
 ```
 

@@ -26,6 +26,7 @@ mkdir -p "$INSTALL_DIR"
 rsync -a --delete \
   --exclude '.env' \
   --exclude 'venv' \
+  --exclude 'data' \
   --exclude '__pycache__' \
   "$SOURCE_DIR/" "$INSTALL_DIR/"
 
