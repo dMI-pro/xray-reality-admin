@@ -9,7 +9,7 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 SERVER_NAME="${1:-MyVPS-Reality}"
-PORT=443
+PORT="${REALITY_PORT:-443}"
 SNI="www.cloudflare.com"
 DEST="www.cloudflare.com:443"
 XRAY_VER="v26.3.27"

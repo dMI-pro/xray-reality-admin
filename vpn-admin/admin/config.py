@@ -87,3 +87,14 @@ def traffic_billing_mode() -> str:
 
 def traffic_interface() -> str:
     return get_env("TRAFFIC_INTERFACE", "").strip()
+
+
+def reality_port() -> int:
+    raw = get_env("REALITY_PORT", "").strip()
+    if raw.isdigit():
+        return int(raw)
+    return 0
+
+
+def reality_fingerprint() -> str:
+    return get_env("REALITY_FINGERPRINT", "chrome").strip() or "chrome"

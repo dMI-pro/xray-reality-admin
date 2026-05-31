@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from admin.config import XRAY_BIN, XRAY_CONFIG, load_server_config, save_server_config
+from admin.config import XRAY_BIN, XRAY_CONFIG, load_server_config, reality_fingerprint, reality_port, save_server_config
 
 
 def read_xray_config() -> dict[str, Any]:
@@ -45,10 +45,11 @@ def extract_server_settings() -> dict[str, Any]:
     short_id = next((sid for sid in short_ids if sid), short_ids[0] if short_ids else "")
 
     if cached.get("public_key"):
-        cached["port"] = inbound.get("port", 443)
+        cached["port"] = reality_port() or inbound.get("port", 443)
         cached["sni"] = reality["serverNames"][0]
         cached["dest"] = reality.get("dest", f"{reality['serverNames'][0]}:443")
         cached["short_id"] = short_id
+        cached["fingerprint"] = reality_fingerprint()
         save_server_config(cached)
         return cached
 
@@ -56,14 +57,14 @@ def extract_server_settings() -> dict[str, Any]:
     server_ip = cached.get("server_ip") or _detect_server_ip()
     data = {
         "server_ip": server_ip,
-        "port": inbound.get("port", 443),
+        "port": reality_port() or inbound.get("port", 443),
         "sni": reality["serverNames"][0],
         "dest": reality.get("dest", f"{reality['serverNames'][0]}:443"),
         "private_key": private_key,
         "public_key": derive_public_key(private_key),
         "short_id": short_id,
         "flow": "xtls-rprx-vision",
-        "fingerprint": "chrome",
+        "fingerprint": reality_fingerprint(),
         "profile_name": cached.get("profile_name", "VPN-Reality"),
     }
     save_server_config(data)
