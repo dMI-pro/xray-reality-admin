@@ -26,8 +26,9 @@
         <td class="mono">{{ user.uuid }}</td>
         <td>
           <a class="btn btn-small btn-primary" href="{{ url_for('users_link', identifier=user.name) }}">Link</a>
-          <button class="btn btn-small copy-btn" type="button" data-copy-text="{{ user.link }}" data-copy-label="Copy" title="Copy link">Copy</button>
-          <a class="btn btn-small" href="{{ url_for('users_qr', identifier=user.name) }}">QR</a>
+          <button class="btn btn-small copy-btn" type="button" data-copy-target="link-{{ user.id }}" data-copy-label="Copy" title="Copy link">Copy</button>
+          <span id="link-{{ user.id }}" hidden>{{ user.link }}</span>
+          <a class="btn btn-small" href="{{ url_for('users_qr', identifier=user.name) }}">Show QR</a>
           {% if user.enabled %}
           <form class="inline" method="post" action="{{ url_for('users_disable', identifier=user.name) }}">
             <button class="btn btn-small" type="submit">Disable</button>

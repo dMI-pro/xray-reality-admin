@@ -127,15 +127,15 @@ def users_link(identifier: str):
 @app.get("/users/<identifier>/qr")
 @login_required
 def users_qr(identifier: str):
-    from flask import send_file
-    import io
+    import base64
 
     user = get_user_link(identifier)
     if not user:
         flash("User not found", "error")
         return redirect(url_for("users_page"))
     png = make_qr_png(user["link"])
-    return send_file(io.BytesIO(png), mimetype="image/png", download_name=f"{user['name']}.png")
+    qr_data = base64.b64encode(png).decode("ascii")
+    return render_template("qr.html", user=user, qr_data=qr_data)
 
 
 def bootstrap() -> None:

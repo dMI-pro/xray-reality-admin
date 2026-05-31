@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}QR — {{ user.name }}{% endblock %}
+{% block content %}
+<div class="card qr-card">
+  <h1>{{ user.name }}</h1>
+  <p class="muted">Отсканируйте QR в v2rayNG / Happ Plus</p>
+  <div class="qr-wrap">
+    <img src="data:image/png;base64,{{ qr_data }}" alt="QR code for {{ user.name }}" width="280" height="280">
+  </div>
+  <h2>VLESS link</h2>
+  <div class="copy-box">
+    <p class="mono" id="vless-link">{{ user.link }}</p>
+    <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link" data-copy-label="Скопировать">Скопировать</button>
+  </div>
+  <p class="muted">Ссылку можно отправить в Telegram или вставить в приложение вручную.</p>
+  <p class="actions-row">
+    <a class="btn" href="{{ url_for('users_link', identifier=user.name) }}">Назад</a>
+    <a class="btn" href="{{ url_for('users_page') }}">К списку</a>
+  </p>
+</div>
+{% endblock %}

@@ -38,16 +38,21 @@ def derive_public_key(private_key: str) -> str:
 
 def extract_server_settings() -> dict[str, Any]:
     cached = load_server_config()
-    if cached.get("public_key"):
-        return cached
-
     config = read_xray_config()
     inbound = get_inbound(config)
     reality = inbound["streamSettings"]["realitySettings"]
-    private_key = reality["privateKey"]
     short_ids = reality.get("shortIds", [""])
     short_id = next((sid for sid in short_ids if sid), short_ids[0] if short_ids else "")
 
+    if cached.get("public_key"):
+        cached["port"] = inbound.get("port", 443)
+        cached["sni"] = reality["serverNames"][0]
+        cached["dest"] = reality.get("dest", f"{reality['serverNames'][0]}:443")
+        cached["short_id"] = short_id
+        save_server_config(cached)
+        return cached
+
+    private_key = reality["privateKey"]
     server_ip = cached.get("server_ip") or _detect_server_ip()
     data = {
         "server_ip": server_ip,

@@ -11,8 +11,8 @@
     <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link" data-copy-label="Copy link">Copy link</button>
   </div>
   <p class="muted">В приложении будет отображаться имя: <strong>{{ user.name }}</strong></p>
-  <p>
-    <a class="btn" href="{{ url_for('users_qr', identifier=user.name) }}">Download QR</a>
+  <p class="actions-row">
+    <a class="btn btn-primary" href="{{ url_for('users_qr', identifier=user.name) }}">Show QR</a>
     <a class="btn" href="{{ url_for('users_page') }}">Back</a>
   </p>
 </div>

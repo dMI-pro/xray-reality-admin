@@ -10,8 +10,8 @@ fi
 
 SERVER_NAME="${1:-MyVPS-Reality}"
 PORT=443
-SNI="www.cloudflare.com"
-DEST="www.cloudflare.com:443"
+SNI="www.microsoft.com"
+DEST="www.microsoft.com:443"
 XRAY_VER="v26.3.27"
 INSTALL_DIR="/usr/local/bin"
 CONFIG_DIR="/usr/local/etc/xray"

@@ -118,7 +118,20 @@ bash install-vpn-admin.sh
 RESTART_XRAY=1 update-vpn
 ```
 
-### Обновить сайт (ceh-portal)
+### Обновить маскировку Reality (SNI)
+
+На уже установленном Xray (после `update-vpn`):
+
+```bash
+bash /opt/xray-reality-admin/scripts/set-reality-sni.sh www.microsoft.com
+```
+
+Пересобирает `config.json`, обновляет `server.json`, перезапускает Xray.  
+**Коллегам нужно заново скопировать ссылку** из панели — в URL меняется `sni=`.
+
+По умолчанию в новых установках: `www.microsoft.com` (Hostkey / NL).
+
+---
 
 ```bash
 update-portal              # ветка staging по умолчанию
