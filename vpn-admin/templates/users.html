@@ -1,52 +1,60 @@
 {% extends "base.html" %}
 {% block title %}Users — VPN Admin{% endblock %}
 {% block content %}
-<h1>Users</h1>
+<div class="page-header">
+  <h1>Users</h1>
+  <p>{{ data.active_count }} active · {{ data.total_count }} total — click a user for QR and link</p>
+</div>
 
 <div class="card">
-  <h2>Add colleague</h2>
+  <p class="card-title">New user</p>
   <form method="post" action="{{ url_for('users_add') }}">
-    <p><input type="text" name="name" placeholder="Name, e.g. ivan" required></p>
-    <p><input type="text" name="note" placeholder="Note (optional)"></p>
-    <p><button class="btn btn-primary" type="submit">Create user</button></p>
+    <div class="form-row">
+      <input type="text" name="name" placeholder="Name, e.g. ivan" required autocomplete="off">
+      <input type="text" name="note" placeholder="Note (optional)" autocomplete="off">
+      <button class="btn btn-primary" type="submit">Create</button>
+    </div>
   </form>
 </div>
 
-<div class="card">
-  <h2>All users ({{ data.total_count }})</h2>
-  <table>
-    <thead>
-      <tr><th>Name</th><th>Status</th><th>UUID</th><th>Actions</th></tr>
-    </thead>
-    <tbody>
-      {% for user in data.users %}
-      <tr>
-        <td><strong>{{ user.name }}</strong>{% if user.note %}<br><span class="muted">{{ user.note }}</span>{% endif %}</td>
-        <td class="{% if user.enabled %}ok{% else %}bad{% endif %}">{% if user.enabled %}active{% else %}disabled{% endif %}</td>
-        <td class="mono">{{ user.uuid }}</td>
-        <td>
-          <a class="btn btn-small btn-primary" href="{{ url_for('users_link', identifier=user.name) }}">Link</a>
-          <button class="btn btn-small copy-btn" type="button" data-copy-target="link-{{ user.id }}" data-copy-label="Copy" title="Copy link">Copy</button>
-          <span id="link-{{ user.id }}" hidden>{{ user.link }}</span>
-          <a class="btn btn-small" href="{{ url_for('users_qr', identifier=user.name) }}">Show QR</a>
+{% if data.users %}
+<div class="user-list">
+  {% for user in data.users %}
+  <div class="user-card">
+    <a class="user-card-inner" href="{{ url_for('users_detail', identifier=user.name) }}">
+      <div class="user-card-main">
+        <p class="user-name">{{ user.name }}</p>
+        <p class="user-meta">
           {% if user.enabled %}
-          <form class="inline" method="post" action="{{ url_for('users_disable', identifier=user.name) }}">
-            <button class="btn btn-small" type="submit">Disable</button>
-          </form>
+          <span class="ok">Active</span>
           {% else %}
-          <form class="inline" method="post" action="{{ url_for('users_enable', identifier=user.name) }}">
-            <button class="btn btn-small btn-success" type="submit">Enable</button>
-          </form>
+          <span class="bad">Disabled</span>
           {% endif %}
-          <form class="inline" method="post" action="{{ url_for('users_delete', identifier=user.name) }}" onsubmit="return confirm('Delete {{ user.name }}?')">
-            <button class="btn btn-small btn-danger" type="submit">Delete</button>
-          </form>
-        </td>
-      </tr>
+          {% if user.note %} · {{ user.note }}{% endif %}
+          · <span class="muted">QR & link →</span>
+        </p>
+      </div>
+    </a>
+    <div class="user-card-actions">
+      <button class="btn btn-small btn-primary copy-btn" type="button" data-copy-target="link-{{ user.id }}" data-copy-label="Copy">Copy</button>
+      {% if user.enabled %}
+      <form class="inline" method="post" action="{{ url_for('users_disable', identifier=user.name) }}">
+        <button class="btn btn-small btn-ghost" type="submit">Disable</button>
+      </form>
       {% else %}
-      <tr><td colspan="4" class="muted">No users yet</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      <form class="inline" method="post" action="{{ url_for('users_enable', identifier=user.name) }}">
+        <button class="btn btn-small btn-success" type="submit">Enable</button>
+      </form>
+      {% endif %}
+    </div>
+    <span id="link-{{ user.id }}" hidden>{{ user.link }}</span>
+  </div>
+  {% endfor %}
 </div>
+{% else %}
+<div class="card empty-state">
+  <strong>No users yet</strong>
+  <p>Create a user above — then open their card for QR code and VLESS link.</p>
+</div>
+{% endif %}
 {% endblock %}

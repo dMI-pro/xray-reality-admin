@@ -1,36 +1,63 @@
 {% extends "base.html" %}
 {% block title %}Dashboard — VPN Admin{% endblock %}
 {% block content %}
-<h1>Dashboard</h1>
+<div class="page-header">
+  <h1>Dashboard</h1>
+  <p>Server status and traffic</p>
+</div>
+
 <div class="grid">
-  <div class="card">
-    <div class="muted">Xray</div>
-    <div class="stat {% if data.server.xray_active %}ok{% else %}bad{% endif %}">{{ data.server.xray_state }}</div>
+  <div class="stat-card">
+    <div class="stat-label">Xray</div>
+    <div class="stat-value {% if data.server.xray_active %}ok{% else %}bad{% endif %}">{{ data.server.xray_state }}</div>
   </div>
-  <div class="card">
-    <div class="muted">Active users</div>
-    <div class="stat">{{ data.active_count }}</div>
+  <div class="stat-card">
+    <div class="stat-label">Active users</div>
+    <div class="stat-value">{{ data.active_count }}</div>
   </div>
-  <div class="card">
-    <div class="muted">Traffic (month, {{ data.server.traffic.billing_label }})</div>
-    <div class="stat {{ data.server.traffic.quota_class }}">{{ data.server.traffic.monthly_human }}</div>
-    <div class="muted" style="font-size:12px;margin-top:6px;">из {{ data.server.traffic.limit_gb }} GB</div>
+  <div class="stat-card">
+    <div class="stat-label">Traffic (month)</div>
+    <div class="stat-value {{ data.server.traffic.quota_class }}" style="font-size:22px;">{{ data.server.traffic.monthly_human }}</div>
+    <div class="muted" style="margin-top:4px;font-size:12px;">of {{ data.server.traffic.limit_gb }} GB · {{ data.server.traffic.billing_label }}</div>
   </div>
 </div>
 
-<div class="card">
-  <h2>Server</h2>
-  <p><strong>IP:</strong> <code>{{ data.server.server_ip }}</code></p>
-  <p><strong>SNI:</strong> <code>{{ data.server.sni }}</code></p>
-  <p><strong>BBR:</strong> <code>{{ data.server.bbr }}</code></p>
-  <p><strong>Uptime:</strong> {{ data.server.uptime }}</p>
-  <p><strong>RAM:</strong> {{ data.server.memory }}</p>
-  <p><strong>Disk:</strong> {{ data.server.disk }}</p>
-  <p><strong>Traffic quota ({{ data.server.traffic.billing_label }}):</strong> <span class="{{ data.server.traffic.quota_class }}">{{ data.server.traffic_quota_short }}</span> ({{ data.server.traffic.used_percent }}%)</p>
+<div class="card" style="margin-top:16px;">
+  <p class="card-title">Server</p>
+  <div class="info-row">
+    <span class="info-label">IP</span>
+    <span class="info-value"><code>{{ data.server.server_ip }}:{{ data.server.port }}</code></span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">SNI</span>
+    <span class="info-value"><code>{{ data.server.sni }}</code></span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">BBR</span>
+    <span class="info-value"><code>{{ data.server.bbr }}</code></span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Uptime</span>
+    <span class="info-value">{{ data.server.uptime }}</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">RAM</span>
+    <span class="info-value">{{ data.server.memory }}</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Disk</span>
+    <span class="info-value">{{ data.server.disk }}</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Traffic quota</span>
+    <span class="info-value {{ data.server.traffic.quota_class }}">{{ data.server.traffic_quota_short }} ({{ data.server.traffic.used_percent }}%)</span>
+  </div>
   <div class="progress"><div class="progress-bar {{ data.server.traffic.quota_class }}" style="width: {{ [data.server.traffic.used_percent, 100]|min }}%;"></div></div>
-  <p class="muted" style="margin-top:8px;">Лимит VPS за месяц ({{ data.server.traffic.monthly_label }}). Осталось: {{ data.server.traffic.remaining_human }}</p>
-  <p class="muted">Счётчик сбрасывается 1-го числа и при первой установке панели. Считается только {{ data.server.traffic.billing_label }} трафик — как в панели провайдера.</p>
-  <p><strong>Since VPS reboot ({{ data.server.traffic.interface }}, справочно):</strong> {{ data.server.traffic.since_boot_detail }}</p>
-  <p class="muted" style="margin-top:-8px;">Сбрасывается только при перезагрузке VPS. Перезапуск Xray или панели не влияет. Вручную обнулить нельзя — это счётчики ядра Linux.</p>
+  <p class="muted">Remaining: {{ data.server.traffic.remaining_human }}. Resets on the 1st of each month.</p>
+  <p class="muted" style="margin-top:8px;">Since VPS reboot ({{ data.server.traffic.interface }}): {{ data.server.traffic.since_boot_detail }}</p>
+</div>
+
+<div style="margin-top:8px;">
+  <a class="btn btn-primary" href="{{ url_for('users_page') }}">Manage users →</a>
 </div>
 {% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ user.name }} — VPN Admin{% endblock %}
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('users_page') }}">← Users</a>
+  <span class="breadcrumb-sep">/</span>
+  <span>{{ user.name }}</span>
+</nav>
+
+<div class="page-header">
+  <h1>{{ user.name }}</h1>
+  <p>
+    {% if user.enabled %}
+    <span class="badge badge-ok"><span class="badge-dot"></span> Active</span>
+    {% else %}
+    <span class="badge badge-bad"><span class="badge-dot"></span> Disabled</span>
+    {% endif %}
+    {% if user.note %} · {{ user.note }}{% endif %}
+  </p>
+</div>
+
+<div class="detail-grid">
+  <div class="qr-panel">
+    <img src="data:image/png;base64,{{ qr_data }}" alt="QR {{ user.name }}" width="240" height="240">
+    <p class="qr-hint">Scan in v2rayNG · Happ Plus · Hiddify</p>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:12px;">
+      <p class="card-title">VLESS link</p>
+      <div class="copy-box">
+        <p class="mono copy-field" id="vless-link">{{ user.link }}</p>
+        <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link" data-copy-label="Copy link">Copy link</button>
+      </div>
+      <p class="muted" style="margin-top:12px;">Send via Telegram or paste into the app. Profile name in client: <strong>{{ user.name }}</strong></p>
+    </div>
+
+    <div class="card">
+      <p class="card-title">Details</p>
+      <div class="info-row">
+        <span class="info-label">Server</span>
+        <span class="info-value"><code>{{ user.server.server_ip }}:{{ user.server.port }}</code></span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">SNI</span>
+        <span class="info-value"><code>{{ user.server.sni }}</code></span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">UUID</span>
+        <span class="info-value mono">{{ user.uuid }}</span>
+      </div>
+      <div class="actions-bar">
+        <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link" data-copy-label="Copy link">Copy link</button>
+        {% if user.enabled %}
+        <form class="inline" method="post" action="{{ url_for('users_disable', identifier=user.name) }}">
+          <button class="btn btn-ghost" type="submit">Disable</button>
+        </form>
+        {% else %}
+        <form class="inline" method="post" action="{{ url_for('users_enable', identifier=user.name) }}">
+          <button class="btn btn-success" type="submit">Enable</button>
+        </form>
+        {% endif %}
+        <form class="inline" method="post" action="{{ url_for('users_delete', identifier=user.name) }}" onsubmit="return confirm('Delete {{ user.name }}?')">
+          <button class="btn btn-danger" type="submit">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

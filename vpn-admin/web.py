@@ -76,6 +76,7 @@ def users_add():
     try:
         create_user(name, note=note)
         flash(f"User '{name}' created", "success")
+        return redirect(url_for("users_detail", identifier=name))
     except UserExistsError as exc:
         flash(str(exc), "error")
     return redirect(url_for("users_page"))
@@ -87,6 +88,7 @@ def users_disable(identifier: str):
     try:
         disable_user(identifier)
         flash("User disabled", "success")
+        return redirect(url_for("users_detail", identifier=identifier))
     except UserNotFoundError:
         flash("User not found", "error")
     return redirect(url_for("users_page"))
@@ -98,6 +100,7 @@ def users_enable(identifier: str):
     try:
         enable_user(identifier)
         flash("User enabled", "success")
+        return redirect(url_for("users_detail", identifier=identifier))
     except UserNotFoundError:
         flash("User not found", "error")
     return redirect(url_for("users_page"))
@@ -109,24 +112,15 @@ def users_delete(identifier: str):
     try:
         remove_user(identifier)
         flash("User deleted", "success")
+        return redirect(url_for("users_page"))
     except UserNotFoundError:
         flash("User not found", "error")
     return redirect(url_for("users_page"))
 
 
-@app.get("/users/<identifier>/link")
+@app.get("/users/<identifier>")
 @login_required
-def users_link(identifier: str):
-    user = get_user_link(identifier)
-    if not user:
-        flash("User not found", "error")
-        return redirect(url_for("users_page"))
-    return render_template("link.html", user=user)
-
-
-@app.get("/users/<identifier>/qr")
-@login_required
-def users_qr(identifier: str):
+def users_detail(identifier: str):
     import base64
 
     user = get_user_link(identifier)
@@ -135,7 +129,19 @@ def users_qr(identifier: str):
         return redirect(url_for("users_page"))
     png = make_qr_png(user["link"])
     qr_data = base64.b64encode(png).decode("ascii")
-    return render_template("qr.html", user=user, qr_data=qr_data)
+    return render_template("user_detail.html", user=user, qr_data=qr_data)
+
+
+@app.get("/users/<identifier>/link")
+@login_required
+def users_link(identifier: str):
+    return redirect(url_for("users_detail", identifier=identifier))
+
+
+@app.get("/users/<identifier>/qr")
+@login_required
+def users_qr(identifier: str):
+    return redirect(url_for("users_detail", identifier=identifier))
 
 
 def bootstrap() -> None:
