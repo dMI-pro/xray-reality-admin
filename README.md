@@ -4,86 +4,126 @@
 
 **VLESS + Reality** чуть медленнее WireGuard (10–30%) — это плата за маскировку под HTTPS.
 
+Работает на **Android, Windows, Mac, iPhone** — по Wi‑Fi и мобильному интернету.
+
 ---
 
 ## Что внутри
 
 | Компонент | Описание |
 |-----------|----------|
-| `install-xray-reality.sh` | Xray + VLESS + Reality на порту 443, BBR, systemd |
+| `install-xray-reality.sh` | Xray + VLESS + Reality, BBR, IPv4-only, systemd |
 | `install-vpn-admin.sh` | Web-панель на Flask/Gunicorn (порт 8080) |
+| `scripts/deploy-vpn.sh` | Полный деплой одной командой (рекомендуется) |
+| `scripts/setup-vps-repo.sh` | Клонирование репо + `update-vpn` на VPS |
+| `scripts/update-vpn.sh` | `git pull` + обновление панели |
 | `vpn-admin/` | Код панели: пользователи, ссылки, QR, статистика |
 | `vpn-admin/bot.py` | Telegram-бот (опционально, по умолчанию выключен) |
 
 ---
 
-## Быстрая установка
+## Быстрая установка на новом VPS
 
-### 1. Скопируйте проект на VPS
-
-```bash
-scp install-xray-reality.sh root@YOUR_SERVER:/root/
-scp -r vpn-admin install-vpn-admin.sh root@YOUR_SERVER:/root/
-```
-
-### 2. Установите VPN
+### Вариант A — репозиторий уже на сервере (рекомендуется)
 
 ```bash
 ssh root@YOUR_SERVER
-bash /root/install-xray-reality.sh "MyVPN-Name"
+cd /opt/xray-reality-admin
+BRANCH=new-trafic bash scripts/setup-vps-repo.sh   # один раз
+bash scripts/deploy-vpn.sh "MyVPN-Name"
 ```
 
-После установки на сервере:
-- `/root/xray-client-info.txt` — ссылка и параметры
-- `/root/xray-qr.png` — QR-код
-
-### 3. Установите Web-панель
+### Вариант B — с нуля через git clone
 
 ```bash
+ssh root@YOUR_SERVER
+git clone -b new-trafic https://github.com/dMI-pro/xray-reality-admin.git /opt/xray-reality-admin
+BRANCH=new-trafic bash /opt/xray-reality-admin/scripts/setup-vps-repo.sh
+bash /opt/xray-reality-admin/scripts/deploy-vpn.sh "MyVPN-Name"
+```
+
+### Вариант C — вручную (как раньше)
+
+```bash
+scp install-xray-reality.sh install-vpn-admin.sh -r vpn-admin root@YOUR_SERVER:/root/
+ssh root@YOUR_SERVER
+bash /root/install-xray-reality.sh "MyVPN-Name"
 bash /root/install-vpn-admin.sh
 ```
 
-Пароль и URL: `/root/vpn-admin-credentials.txt`
-
-### 4. Настройте лимит трафика
-
-```bash
-cp /opt/vpn-admin/.env.example /opt/vpn-admin/.env   # если ещё нет
-nano /opt/vpn-admin/.env
-systemctl restart vpn-admin-web
-```
-
-```env
-TRAFFIC_LIMIT_GB=3072      # лимит провайдера (Hostkey = 3072)
-TRAFFIC_BILLING=outgoing     # исходящий трафик — как у большинства провайдеров
-TRAFFIC_INTERFACE=           # пусто = авто (часто ens1, не eth0)
-```
+После установки:
+- `/root/xray-client-info.txt` — ссылка и параметры
+- `/root/xray-qr.png` — QR-код
+- `/root/vpn-admin-credentials.txt` — URL и пароль панели
 
 ---
 
-## Структура на VPS (ceh-vps)
+## VPN рядом с Docker-сайтом (80 + 443 заняты)
 
-На одном сервере два независимых проекта:
+Если на VPS уже крутится сайт в Docker на **80** и **443** — VPN **не трогает** эти порты.
+
+Скрипт `pick_reality_port()` автоматически выбирает порт:
+
+| Ситуация | Порт VPN |
+|----------|----------|
+| 443 свободен | **443** |
+| 443 занят (Docker) | **8443** |
+
+Пример **warehouse-vps** (antiquar в Docker):
+
+| Сервис | Порт |
+|--------|------|
+| Docker proxy (сайт) | 80, 443 |
+| MinIO | 9000, 9001 |
+| **Xray Reality** | **8443** |
+| Web-панель | 8080 |
+
+В `.env` панели обязательно:
+
+```env
+REALITY_PORT=8443
+```
+
+Панель подставит порт в `vless://` ссылки автоматически. **SNI/dest** остаются `www.cloudflare.com:443` — это нормально.
+
+---
+
+## IPv4-only (важно для Mac и всех клиентов)
+
+На многих VPS **нет IPv6-интернета**. Mac и iOS по умолчанию предпочитают IPv6 → «подключено, но интернета нет».
+
+Скрипты установки и панель автоматически настраивают:
+- `domainStrategy: UseIPv4`
+- блокировку IPv6-назначений (`::/0`)
+- `freedom` outbound только через IPv4
+
+После `update-vpn` эти настройки сохраняются.
+
+---
+
+## Структура на VPS
+
+На одном сервере могут жить несколько проектов:
 
 | Путь | Репозиторий | Ветка | Назначение |
 |------|-------------|-------|------------|
-| `/opt/xray-reality-admin/` | [GitHub](https://github.com/dMI-pro/xray-reality-admin) | **main** | Исходники VPN + скрипты обновления |
-| `/opt/vpn-admin/` | — (runtime) | — | Рабочая панель, `.env`, `users.db` |
-| `/opt/ceh-portal/` | gitflic (ceh-portal) | **staging** | Сайт в Docker |
+| `/opt/xray-reality-admin/` | [GitHub](https://github.com/dMI-pro/xray-reality-admin) | **new-trafic** | Исходники VPN + скрипты |
+| `/opt/vpn-admin/` | — (runtime) | — | Панель, `.env`, `users.db` |
+| `/var/www/...` | свой репо | — | Сайт в Docker |
 
 ```
-GitHub main  ──git pull──►  /opt/xray-reality-admin/
-                                    │
-                          install-vpn-admin.sh
-                                    ▼
-                            /opt/vpn-admin/  ──►  systemctl restart vpn-admin-web
-                                    │
-                            sync config.json
-                                    ▼
-                              xray.service :443
+GitHub new-trafic  ──git pull──►  /opt/xray-reality-admin/
+                                        │
+                              install-vpn-admin.sh
+                                        ▼
+                                /opt/vpn-admin/  ──►  vpn-admin-web :8080
+                                        │
+                                sync config.json
+                                        ▼
+                                  xray.service :443 или :8443
 ```
 
-**GitHub = одно место истины** для VPN. На VPS только pull + apply. Секреты и база пользователей остаются в `/opt/vpn-admin/`.
+**GitHub = источник истины** для кода VPN. На VPS только `pull` + apply. Секреты и база — в `/opt/vpn-admin/`.
 
 ---
 
@@ -94,68 +134,27 @@ GitHub main  ──git pull──►  /opt/xray-reality-admin/
 ```bash
 git add .
 git commit -m "feat: ..."
-git push origin main
+git push origin new-trafic
 ```
 
-### На VPS (применить изменения VPN)
+### На VPS
 
 ```bash
-ssh ceh-vps
-update-vpn
+ssh YOUR_SERVER
+update-vpn                    # текущая ветка на VPS
+update-vpn new-trafic         # явно
+RESTART_XRAY=1 update-vpn     # с перезапуском Xray
 ```
-
-Или явно:
-
-```bash
-cd /opt/xray-reality-admin
-git pull origin main
-bash install-vpn-admin.sh
-```
-
-Перезапустить Xray тоже (если менялась логика sync конфига):
-
-```bash
-RESTART_XRAY=1 update-vpn
-```
-
-### Обновить маскировку Reality (SNI)
-
-На уже установленном Xray (после `update-vpn`):
-
-```bash
-bash /opt/xray-reality-admin/scripts/set-reality-sni.sh www.microsoft.com
-```
-
-Пересобирает `config.json`, обновляет `server.json`, перезапускает Xray.  
-**Коллегам нужно заново скопировать ссылку** из панели — в URL меняется `sni=`.
-
-По умолчанию в новых установках: `www.microsoft.com` (Hostkey / NL).
 
 ---
 
-```bash
-update-portal              # ветка staging по умолчанию
-update-portal staging
-```
+## Web-панель
 
-### Первичная настройка репозитория на VPS (один раз)
-
-```bash
-ssh ceh-vps
-git clone https://github.com/dMI-pro/xray-reality-admin.git /opt/xray-reality-admin
-bash /opt/xray-reality-admin/scripts/setup-vps-repo.sh
-update-vpn
-```
-
-`setup-vps-repo.sh` создаёт команды `update-vpn` и `update-portal` в `/usr/local/bin/`.
-
----
-
-Откройте `http://YOUR_SERVER_IP:8080`
+`http://YOUR_SERVER_IP:8080`
 
 | Функция | Описание |
 |---------|----------|
-| Dashboard | Статус Xray, RAM, Disk, трафик за месяц |
+| Dashboard | Статус Xray, RAM, Disk, трафик за месяц, трафик по пользователям |
 | Users | Список пользователей |
 | Create user | Новый ключ для коллеги |
 | Disable / Enable | Временно отключить ключ |
@@ -163,185 +162,151 @@ update-vpn
 | Link | VLESS-ссылка + **Copy link** |
 | QR | Скачать QR для телефона |
 
-Имя в приложении (v2rayNG / Happ Plus) = **имя пользователя** из панели, без префиксов.
+Имя в приложении = **имя пользователя** из панели (например `ivan`), без префиксов.
 
 При изменении пользователей Xray перезапускается автоматически.
+
+### Настройка `.env`
+
+```bash
+nano /opt/vpn-admin/.env
+systemctl restart vpn-admin-web
+```
+
+```env
+TRAFFIC_LIMIT_GB=3072       # лимит провайдера (Hostkey = 3072)
+TRAFFIC_BILLING=outgoing    # исходящий трафик
+TRAFFIC_INTERFACE=          # пусто = авто
+REALITY_PORT=8443           # порт в vless-ссылке (443 или 8443)
+REALITY_FINGERPRINT=chrome  # см. таблицу клиентов ниже
+XRAY_API_PORT=10085
+```
+
+---
+
+## Подключение на всех устройствах
+
+Одна ссылка `vless://...` из панели (**Copy link**). Работает по Wi‑Fi и мобильному интернету.
+
+### Fingerprint (`REALITY_FINGERPRINT`)
+
+| Платформа | Приложение | Fingerprint |
+|-----------|------------|-------------|
+| Android | [v2rayNG](https://play.google.com/store/apps/details?id=com.v2ray.ang) | `chrome` |
+| Windows | [v2rayN](https://github.com/2dust/v2rayN), Nekoray | `chrome` |
+| Mac | V2Box, Streisand, FoXray | `chrome` или `safari` |
+| iPhone | Happ Plus, Hiddify, Streisand | `chrome` или `safari` |
+
+По умолчанию в `.env`: **`chrome`** (Android + Windows).  
+Если на Mac/iPhone нет интернета — смените на `safari`, перезапустите панель, скопируйте ссылку заново.
+
+### Android — v2rayNG
+
+1. «+» → **Import config from Clipboard** или QR
+2. **Routing** → Global (проксировать всё)
+3. Settings → VPN MTU → `1280`
+4. Settings → **Private DNS → Выкл.** (обязательно!)
+
+### Windows — v2rayN
+
+1. Servers → Import from clipboard
+2. Режим: **Global** (глобальный прокси)
+3. Системный прокси: включить при подключении
+
+### Mac — V2Box / Streisand
+
+1. Импорт ссылки `vless://...`
+2. Режим: **Global / Proxy all**
+3. DNS: **Remote** → `8.8.8.8` или `1.1.1.1`
+4. IPv6: **выключить** (если есть опция)
+
+### iPhone — Happ Plus / Hiddify
+
+1. Вставить ссылку или QR
+2. Режим: глобальный VPN
+3. При проблемах: переимпорт с `fp=safari`
+
+### Проверка
+
+[2ip.ru](https://2ip.ru) — должен показать **IP VPS**, не ваш домашний/мобильный.
 
 ---
 
 ## Статистика трафика
 
-Панель считает **исходящий** трафик с сетевого интерфейса VPS — так же, как Hostkey и большинство провайдеров (`0 из 3072 GB`).
+Панель считает **исходящий** трафик с сетевого интерфейса VPS.
 
-| Поле | Когда сбрасывается | Можно обнулить вручную? |
-|------|-------------------|-------------------------|
-| **Traffic (month)** | 1-го числа месяца; при первой установке панели | Да — см. ниже |
-| **Since VPS reboot** | Только при **перезагрузке VPS** (`reboot`) | **Нет** — счётчики ядра Linux (`/proc/net/dev`) |
+| Поле | Когда сбрасывается |
+|------|-------------------|
+| **Traffic (month)** | 1-го числа месяца; при первой установке |
+| **Since VPS reboot** | Только при `reboot` |
+| **Per-user traffic** | Накопительно (Xray Stats API) |
 
-**Перезапуск Xray** (`systemctl restart xray`) или **панели** (`vpn-admin-web`) на «Since VPS reboot» **не влияет** — это не перезагрузка сервера.
-
-- **Traffic (month)** — для квоты провайдера; считается с момента установки панели / с 1-го числа
-- **Since VPS reboot** — справочно: весь трафик интерфейса с последней перезагрузки (сайт, Docker, VPN, всё остальное)
-- Входящий трафик у Hostkey бесплатный и в квоту не входит
-
-### Сбросить Traffic (month)
+Сбросить месячный счётчик:
 
 ```bash
 rm /opt/vpn-admin/data/traffic_counter.json
 systemctl restart vpn-admin-web
 ```
 
-После этого месячный счётчик снова **0 B** (базовая линия — текущие байты на интерфейсе).
-
-### Сбросить Since VPS reboot
-
-Только перезагрузка VPS:
-
-```bash
-reboot
-```
-
-После `reboot` счётчики интерфейса обнуляются ядром. Другого штатного способа нет.
-
-> **Важно:** после перезагрузки VPS сервисы `xray` и `vpn-admin-web` поднимутся сами (включены через `systemctl enable`). Docker-контейнеры сайта обычно тоже стартуют автоматически — проверьте `docker ps`.
-
-Если цифры месячного трафика не совпадают с панелью провайдера:
-1. Проверьте `TRAFFIC_LIMIT_GB` — должен совпадать с тарифом
-2. Провайдер может обновлять статистику с задержкой (часы/сутки)
-3. Интерфейс в Linux может называться `ens1`, а в панели провайдера — `eth0` (это одно и то же)
-
 ---
 
 ## Если VPN или VPS упали
 
-Скрипты установки включают автозапуск: `xray` и `vpn-admin-web` стартуют после перезагрузки VPS сами.
+Скрипты включают автозапуск: `xray` и `vpn-admin-web` стартуют после перезагрузки.
 
-### VPN не подключается (Xray «упал»)
-
-Подключитесь по SSH и выполните по порядку:
+### VPN не подключается
 
 ```bash
-# 1. Статус
 systemctl status xray --no-pager
-systemctl is-active xray
-
-# 2. Порт 443 слушается?
-ss -tlnp | grep 443
-
-# 3. Логи (последние ошибки)
+ss -tlnp | grep -E '443|8443'
 journalctl -u xray -n 50 --no-pager
-
-# 4. Перезапуск
 systemctl restart xray
-sleep 2
-systemctl is-active xray
-```
-
-Если `failed` — проверьте конфиг:
-
-```bash
 /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
 ```
 
 Частые причины:
-- битый `config.json` после ручного редактирования — восстановите из панели (создайте/отключите пользователя → панель пересоберёт конфиг)
-- порт 443 занят другим процессом: `ss -tlnp | grep 443`
-- нет DNS: `printf "nameserver 1.1.1.1\n" > /etc/resolv.conf`
+- неверный порт в ссылке (443 vs 8443) — проверьте `REALITY_PORT` в `.env`
+- старый профиль после смены SNI — удалите и импортируйте заново
+- Android Private DNS включён — выключить
+- Mac без интернета — IPv4-only уже в конфиге; попробуйте `fp=safari`
 
-Панель и пользователи на месте — **ключи `vless://` не меняются**, переимпорт не нужен.
+### Подключено, но интернета нет
+
+1. **Android:** Private DNS → Выкл.
+2. **Mac/iPhone:** DNS → Remote `8.8.8.8`, IPv6 → Выкл.
+3. **Все:** режим Global, не Split/Rule.
+4. На сервере проверьте IPv4:
+
+```bash
+curl -4 -fsS https://ifconfig.me    # OK
+curl -6 -fsS https://ifconfig.me    # часто FAIL — нормально
+grep domainStrategy /usr/local/etc/xray/config.json
+```
 
 ### Web-панель не открывается
 
 ```bash
-systemctl status vpn-admin-web --no-pager
 systemctl restart vpn-admin-web
 ss -tlnp | grep 8080
-journalctl -u vpn-admin-web -n 30 --no-pager
+ufw allow 8080/tcp   # если ufw active
 ```
 
-### VPS перезагрузился или упал (Hostkey, сбой питания)
+### Docker-сайт после установки VPN
 
-После того как сервер снова доступен по SSH:
+VPN не занимает 80/443 если они уже в Docker. Проверка:
 
 ```bash
-# VPN и панель (должны быть active)
-systemctl is-active xray
-systemctl is-active vpn-admin-web
-
-# Если inactive — поднять
-systemctl start xray vpn-admin-web
-
-# Сайт в Docker
 docker ps
-# если контейнеры не Up:
-cd /path/to/your/docker-compose   # ваш каталог проекта
-docker compose up -d
+curl -sk -o /dev/null -w "%{http_code}\n" https://127.0.0.1:443
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:80
 ```
-
-Проверка снаружи:
-
-```bash
-curl -s -o /dev/null -w "site: %{http_code}\n" http://127.0.0.1:80
-curl -s -o /dev/null -w "panel: %{http_code}\n" http://127.0.0.1:8080/login
-nc -zv 127.0.0.1 443
-```
-
-**Since VPS reboot** на Dashboard после перезагрузки покажет **~0** — это нормально.
-
-**Traffic (month)** после перезагрузки **не обнуляется** — продолжает считать дельту в рамках текущего месяца.
-
-### VPS недоступен по SSH совсем
-
-1. Проверьте статус сервера в панели Hostkey (Running / Stopped)
-2. Запустите или перезагрузите VM из панели провайдера
-3. Дождитесь ping/SSH, затем команды выше
-4. Если не помогло — тикет в поддержку Hostkey (консоль VNC/KVM в панели)
-
-### Быстрая шпаргалка
-
-```bash
-systemctl restart xray vpn-admin-web   # перезапуск VPN + панели
-docker ps                              # сайт жив?
-journalctl -u xray -f                  # логи VPN в реальном времени
-reboot                                 # полная перезагрузка VPS (сброс Since VPS reboot)
-```
-
----
-
-## Подключение на телефоне
-
-### Android — v2rayNG
-
-1. [v2rayNG](https://play.google.com/store/apps/details?id=com.v2ray.ang)
-2. «+» → **Import config from Clipboard** или QR
-3. Settings → VPN MTU → `1280`, Private DNS → **Выкл.**
-
-### iPhone — Happ Plus / Hiddify / Streisand
-
-Вставьте ссылку `vless://...` или отсканируйте QR.
-
-Проверка: [2ip.ru](https://2ip.ru) — должен показать IP VPS.
-
----
-
-## VPN рядом с существующим сайтом
-
-VPN (Xray) слушает **443/TCP** на хосте. Сайт в Docker обычно на **80** — порты не пересекаются.
-
-Пример сосуществования:
-
-| Сервис | Порт |
-|--------|------|
-| Frontend (Docker) | 80 |
-| Backend | 1337 |
-| Xray Reality | 443 |
-| Web-панель | 8080 |
 
 ---
 
 ## Telegram-бот (опционально)
 
-По умолчанию **не включается**. Для активации:
+По умолчанию **не включается**:
 
 ```bash
 nano /opt/vpn-admin/.env
@@ -352,13 +317,14 @@ systemctl enable --now vpn-admin-bot
 
 ---
 
-## Проверки
+## Проверки после установки
 
 ```bash
 systemctl is-active xray
 systemctl is-active vpn-admin-web
-ss -tlnp | grep -E '443|8080'
+ss -tlnp | grep -E '8443|443|8080'
 sysctl net.ipv4.tcp_congestion_control   # bbr
+curl -s -o /dev/null -w "panel: %{http_code}\n" http://127.0.0.1:8080/login
 ```
 
 ---
@@ -370,80 +336,35 @@ xray-reality-admin/
 ├── install-xray-reality.sh
 ├── install-vpn-admin.sh
 ├── scripts/
+│   ├── lib.sh               # общие функции (порт, DNS, .env)
+│   ├── deploy-vpn.sh        # полный деплой
 │   ├── setup-vps-repo.sh    # один раз на VPS
-│   ├── update-vpn.sh        # git pull + apply panel
-│   └── update-portal.sh     # git pull + docker compose
+│   ├── update-vpn.sh        # git pull + apply
+│   ├── update-portal.sh     # docker compose (ceh-portal)
+│   └── set-reality-sni.sh   # смена маскировки SNI
 ├── vpn-admin/
 │   ├── web.py
-│   ├── bot.py                  # опционально
+│   ├── bot.py
 │   ├── .env.example
 │   └── admin/ ...
-├── .gitignore
 ├── PROMPT-new-vps.md
 └── README.md
 ```
 
-**Не коммитьте:** `.env`, ссылки `vless://`, пароли, QR-коды — они генерируются на сервере.
+**Не коммитьте:** `.env`, ссылки `vless://`, пароли, QR — генерируются на сервере.
 
 ---
 
-## Troubleshooting
+## Известные VPS
 
-**Панель не открывается**
-
-```bash
-systemctl status vpn-admin-web
-ss -tlnp | grep 8080
-ufw allow 8080/tcp   # если ufw active
-```
-
-**VPN не подключается / TLS handshake error**
-
-Частая причина после смены SNI (`set-reality-sni.sh`):
-
-1. На телефоне **удалите старый профиль** VPN полностью (не «обновить» — удалить и импорт заново)
-2. В панели **Copy link** — в URL должно быть `sni=www.cloudflare.com` (или тот SNI, что на сервере)
-3. Импортируйте новую ссылку в v2rayNG / Happ Plus
-4. Android: Private DNS → **Выкл.**
-
-Проверка на сервере:
-
-```bash
-systemctl status xray
-/usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
-grep -A6 realitySettings /usr/local/etc/xray/config.json
-```
-
-Откат SNI на рабочий (cloudflare):
-
-```bash
-bash /opt/xray-reality-admin/scripts/set-reality-sni.sh www.cloudflare.com
-```
-
-На ceh-vps проверен dest: **cloudflare** стабильнее; microsoft тоже доступен, но после смены SNI клиенты обязаны переимпортировать ключ.
-
-```bash
-journalctl -u xray -n 30
-systemctl restart xray
-nc -zv YOUR_IP 443
-```
-
-**Трафик показывает старые цифры**
-
-```bash
-rm /opt/vpn-admin/data/traffic_counter.json
-systemctl restart vpn-admin-web
-```
-
-**DNS на VPS**
-
-```bash
-printf "nameserver 1.1.1.1\n" > /etc/resolv.conf
-```
+| SSH alias | IP | VPN порт | Сайт |
+|-----------|-----|----------|------|
+| `ceh-vps` | 151.243.176.232 | 443 | Docker 80, 1337 |
+| `warehouse-vps` | 82.24.123.207 | **8443** | Docker 80, 443, 9000 |
 
 ---
 
-## Удаление
+## Удаление VPN (сайт не трогается)
 
 ```bash
 systemctl stop xray vpn-admin-web vpn-admin-bot
@@ -453,3 +374,5 @@ rm -rf /usr/local/bin/xray /usr/local/etc/xray /usr/local/share/xray /opt/vpn-ad
 rm -f /etc/sysctl.d/99-vpn-performance.conf
 systemctl daemon-reload
 ```
+
+Docker-контейнеры сайта продолжат работать на 80/443.

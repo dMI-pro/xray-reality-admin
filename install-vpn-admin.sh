@@ -10,6 +10,8 @@ fi
 
 INSTALL_DIR="/opt/vpn-admin"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib.sh
+source "$SCRIPT_DIR/scripts/lib.sh"
 SOURCE_DIR="${SCRIPT_DIR}/vpn-admin"
 
 if [[ ! -d "$SOURCE_DIR" ]]; then
@@ -35,6 +37,8 @@ python3 -m venv "$INSTALL_DIR/venv"
 "$INSTALL_DIR/venv/bin/pip" install -q --upgrade pip
 "$INSTALL_DIR/venv/bin/pip" install -q -r "$INSTALL_DIR/requirements.txt"
 
+REALITY_PORT_VAL="$(detect_xray_port)"
+
 if [[ ! -f "$INSTALL_DIR/.env" ]]; then
   ADMIN_PASS=$(openssl rand -base64 12 | tr -d '/+=' | head -c 16)
   FLASK_SECRET=$(openssl rand -hex 24)
@@ -45,10 +49,23 @@ WEB_PORT=8080
 FLASK_SECRET=${FLASK_SECRET}
 TRAFFIC_LIMIT_GB=3072
 
+# Reality client link (port in vless URL; dest/SNI stay on 443)
+REALITY_PORT=${REALITY_PORT_VAL}
+REALITY_FINGERPRINT=chrome
+
+TRAFFIC_BILLING=outgoing
+TRAFFIC_INTERFACE=
+XRAY_API_PORT=10085
+
 # Telegram bot (fill in to enable bot)
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_ADMIN_IDS=
 EOF
+else
+  ensure_env_var "$INSTALL_DIR/.env" REALITY_PORT "$REALITY_PORT_VAL"
+  ensure_env_var "$INSTALL_DIR/.env" REALITY_FINGERPRINT "chrome"
+  ensure_env_var "$INSTALL_DIR/.env" TRAFFIC_BILLING "outgoing"
+  ensure_env_var "$INSTALL_DIR/.env" XRAY_API_PORT "10085"
 fi
 
 echo "==> Bootstrapping database"

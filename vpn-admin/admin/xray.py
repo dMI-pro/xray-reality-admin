@@ -169,6 +169,35 @@ def ensure_stats_config(config: dict[str, Any] | None = None) -> bool:
         rules.insert(0, api_rule)
         changed = True
 
+    if routing.get("domainStrategy") != "UseIPv4":
+        routing["domainStrategy"] = "UseIPv4"
+        changed = True
+
+    ipv6_block = {"type": "field", "ip": ["::/0"], "outboundTag": "block"}
+    if not any(rule.get("ip") == ["::/0"] for rule in rules):
+        insert_at = 1 if rules else 0
+        rules.insert(insert_at, ipv6_block)
+        changed = True
+
+    for outbound in outbounds:
+        if outbound.get("tag") == "direct":
+            settings = outbound.setdefault("settings", {})
+            if settings.get("domainStrategy") != "UseIPv4":
+                settings["domainStrategy"] = "UseIPv4"
+                changed = True
+
+    sniffing = inbound.setdefault("sniffing", {})
+    expected_override = ["http", "tls", "quic"]
+    if sniffing.get("enabled") is not True:
+        sniffing["enabled"] = True
+        changed = True
+    if sniffing.get("destOverride") != expected_override:
+        sniffing["destOverride"] = expected_override
+        changed = True
+    if "routeOnly" in sniffing:
+        del sniffing["routeOnly"]
+        changed = True
+
     if changed:
         write_xray_config(config)
         subprocess.run(

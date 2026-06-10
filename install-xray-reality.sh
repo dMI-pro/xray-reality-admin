@@ -8,8 +8,12 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib.sh
+source "$SCRIPT_DIR/scripts/lib.sh"
+
 SERVER_NAME="${1:-MyVPS-Reality}"
-PORT="${REALITY_PORT:-443}"
+PORT="$(pick_reality_port)"
 SNI="www.cloudflare.com"
 DEST="www.cloudflare.com:443"
 XRAY_VER="v26.3.27"
@@ -18,8 +22,7 @@ CONFIG_DIR="/usr/local/etc/xray"
 SHARE_DIR="/usr/local/share/xray"
 OUTPUT="/root/xray-client-info.txt"
 
-echo "==> Fixing DNS"
-printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\n" > /etc/resolv.conf
+ensure_dns
 
 echo "==> Installing packages"
 export DEBIAN_FRONTEND=noninteractive
@@ -112,8 +115,7 @@ cat > "$CONFIG_DIR/config.json" << EOF
     },
     "sniffing": {
       "enabled": true,
-      "destOverride": ["http", "tls"],
-      "routeOnly": true
+      "destOverride": ["http", "tls", "quic"]
     }
   }, {
     "listen": "127.0.0.1",
@@ -123,14 +125,15 @@ cat > "$CONFIG_DIR/config.json" << EOF
     "tag": "api"
   }],
   "outbounds": [
-    {"protocol": "freedom", "tag": "direct"},
+    {"protocol": "freedom", "tag": "direct", "settings": {"domainStrategy": "UseIPv4"}},
     {"protocol": "blackhole", "tag": "block"},
     {"protocol": "freedom", "tag": "api"}
   ],
   "routing": {
-    "domainStrategy": "AsIs",
+    "domainStrategy": "UseIPv4",
     "rules": [
       {"type": "field", "inboundTag": ["api"], "outboundTag": "api"},
+      {"type": "field", "ip": ["::/0"], "outboundTag": "block"},
       {"type": "field", "ip": ["geoip:private"], "outboundTag": "block"}
     ]
   }
@@ -184,6 +187,10 @@ echo " Xray installed successfully"
 echo "============================================"
 echo "Server IP : ${SERVER_IP}"
 echo "Port      : ${PORT}"
+if [[ "$PORT" != "443" ]]; then
+  echo "Note      : 443 busy — clients must use port ${PORT} in vless link"
+  echo "            Set REALITY_PORT=${PORT} in /opt/vpn-admin/.env"
+fi
 echo "Status    : $(systemctl is-active xray)"
 echo
 echo "Client link saved to: ${OUTPUT}"

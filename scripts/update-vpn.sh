@@ -10,7 +10,11 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 REPO_DIR="/opt/xray-reality-admin"
-BRANCH="${1:-main}"
+DEFAULT_BRANCH="${BRANCH:-new-trafic}"
+if [[ -d "$REPO_DIR/.git" ]]; then
+  DEFAULT_BRANCH="$(git -C "$REPO_DIR" branch --show-current 2>/dev/null || echo "$DEFAULT_BRANCH")"
+fi
+BRANCH="${1:-$DEFAULT_BRANCH}"
 RESTART_XRAY="${RESTART_XRAY:-1}"
 
 if [[ ! -d "$REPO_DIR/.git" ]]; then
@@ -27,7 +31,20 @@ git checkout "$BRANCH"
 git pull --ff-only origin "$BRANCH"
 
 echo "==> Apply panel update"
+# shellcheck source=scripts/lib.sh
+source "$REPO_DIR/scripts/lib.sh"
 bash "$REPO_DIR/install-vpn-admin.sh"
+
+ENV="/opt/vpn-admin/.env"
+if [[ -f "$ENV" ]]; then
+  PORT="$(detect_xray_port)"
+  if grep -q "^REALITY_PORT=" "$ENV"; then
+    sed -i "s/^REALITY_PORT=.*/REALITY_PORT=${PORT}/" "$ENV"
+  else
+    echo "REALITY_PORT=${PORT}" >> "$ENV"
+  fi
+  systemctl restart vpn-admin-web
+fi
 
 if [[ "$RESTART_XRAY" == "1" ]]; then
   echo "==> Restart Xray"
