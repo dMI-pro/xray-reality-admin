@@ -32,7 +32,7 @@ bash "$REPO_DIR/install-vpn-admin.sh"
 
 ENV="/opt/vpn-admin/.env"
 ensure_env_var "$ENV" REALITY_PORT "$PORT"
-ensure_env_var "$ENV" REALITY_FINGERPRINT "chrome"
+ensure_env_var "$ENV" REALITY_FINGERPRINT "safari"
 ensure_env_var "$ENV" TRAFFIC_BILLING "outgoing"
 ensure_env_var "$ENV" XRAY_API_PORT "10085"
 

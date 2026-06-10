@@ -161,7 +161,7 @@ systemctl enable xray
 systemctl restart xray
 sleep 2
 
-VLESS_LINK="vless://${UUID}@${SERVER_IP}:${PORT}?encryption=none&flow=xtls-rprx-vision&security=reality&sni=${SNI}&fp=chrome&pbk=${PUB_KEY}&sid=${SHORT_ID}&type=tcp&headerType=none#${SERVER_NAME}"
+VLESS_LINK="vless://${UUID}@${SERVER_IP}:${PORT}?encryption=none&flow=xtls-rprx-vision&security=reality&sni=${SNI}&fp=safari&pbk=${PUB_KEY}&sid=${SHORT_ID}&type=tcp&headerType=none#${SERVER_NAME}"
 
 cat > "$OUTPUT" << EOF
 === VLESS + REALITY ===
@@ -173,7 +173,7 @@ Security: reality
 SNI: ${SNI}
 Public Key: ${PUB_KEY}
 Short ID: ${SHORT_ID}
-Fingerprint: chrome
+Fingerprint: safari
 
 === Import link (copy entire line) ===
 ${VLESS_LINK}

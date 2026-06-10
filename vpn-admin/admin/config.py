@@ -97,7 +97,7 @@ def reality_port() -> int:
 
 
 def reality_fingerprint() -> str:
-    return get_env("REALITY_FINGERPRINT", "chrome").strip() or "chrome"
+    return get_env("REALITY_FINGERPRINT", "safari").strip() or "safari"
 
 
 def xray_api_port() -> int:

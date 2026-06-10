@@ -27,20 +27,12 @@
 
   <div>
     <div class="card" style="margin-bottom:12px;">
-      <p class="card-title">VLESS link — Mac / iPhone <span class="muted">(fp=safari)</span></p>
+      <p class="card-title">VLESS link</p>
       <div class="copy-box">
-        <p class="mono copy-field" id="vless-link-mac">{{ user.links.mac_ios }}</p>
-        <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link-mac" data-copy-label="Copy Mac link">Copy Mac link</button>
+        <p class="mono copy-field" id="vless-link">{{ user.link }}</p>
+        <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link" data-copy-label="Copy link">Copy link</button>
       </div>
-    </div>
-
-    <div class="card" style="margin-bottom:12px;">
-      <p class="card-title">VLESS link — Android / Windows <span class="muted">(fp=chrome)</span></p>
-      <div class="copy-box">
-        <p class="mono copy-field" id="vless-link-android">{{ user.links.android_windows }}</p>
-        <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link-android" data-copy-label="Copy Android link">Copy Android link</button>
-      </div>
-      <p class="muted" style="margin-top:12px;">Profile name in client: <strong>{{ user.name }}</strong>. Delete old VPN profile before importing a new key.</p>
+      <p class="muted" style="margin-top:12px;">Happ · v2rayNG · v2rayN — одна ссылка на все устройства. Имя в клиенте: <strong>{{ user.name }}</strong></p>
     </div>
 
     <div class="card">
@@ -62,7 +54,7 @@
         <span class="info-value mono">{{ user.uuid }}</span>
       </div>
       <div class="actions-bar">
-        <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link-mac" data-copy-label="Copy Mac link">Copy Mac link</button>
+        <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link" data-copy-label="Copy link">Copy link</button>
         {% if user.enabled %}
         <form class="inline" method="post" action="{{ url_for('users_disable', identifier=user.name) }}">
           <button class="btn btn-ghost" type="submit">Disable</button>

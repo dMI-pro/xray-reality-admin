@@ -51,7 +51,7 @@ TRAFFIC_LIMIT_GB=3072
 
 # Reality client link (port in vless URL; dest/SNI stay on 443)
 REALITY_PORT=${REALITY_PORT_VAL}
-REALITY_FINGERPRINT=chrome
+REALITY_FINGERPRINT=safari
 
 TRAFFIC_BILLING=outgoing
 TRAFFIC_INTERFACE=
@@ -63,7 +63,7 @@ TELEGRAM_ADMIN_IDS=
 EOF
 else
   ensure_env_var "$INSTALL_DIR/.env" REALITY_PORT "$REALITY_PORT_VAL"
-  ensure_env_var "$INSTALL_DIR/.env" REALITY_FINGERPRINT "chrome"
+  ensure_env_var "$INSTALL_DIR/.env" REALITY_FINGERPRINT "safari"
   ensure_env_var "$INSTALL_DIR/.env" TRAFFIC_BILLING "outgoing"
   ensure_env_var "$INSTALL_DIR/.env" XRAY_API_PORT "10085"
 fi

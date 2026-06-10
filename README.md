@@ -178,7 +178,7 @@ TRAFFIC_LIMIT_GB=3072       # лимит провайдера (Hostkey = 3072)
 TRAFFIC_BILLING=outgoing    # исходящий трафик
 TRAFFIC_INTERFACE=          # пусто = авто
 REALITY_PORT=8443           # порт в vless-ссылке (443 или 8443)
-REALITY_FINGERPRINT=chrome  # см. таблицу клиентов ниже
+REALITY_FINGERPRINT=safari  # одна ссылка для всех устройств (Happ, v2rayNG, v2rayN)
 XRAY_API_PORT=10085
 ```
 
@@ -186,49 +186,20 @@ XRAY_API_PORT=10085
 
 ## Подключение на всех устройствах
 
-Одна ссылка `vless://...` из панели (**Copy link**). Работает по Wi‑Fi и мобильному интернету.
+Одна ссылка `vless://...` из панели (**Copy link**) — на Android, iPhone, Mac, Windows. Wi‑Fi и мобильный интернет.
 
-### Fingerprint (`REALITY_FINGERPRINT`)
+| Устройство | Приложение |
+|------------|------------|
+| Android | [v2rayNG](https://play.google.com/store/apps/details?id=com.v2ray.ang) |
+| iPhone | Happ Plus, Hiddify |
+| Mac | Happ, V2Box, Streisand |
+| Windows | v2rayN, Nekoray |
 
-| Платформа | Приложение | Fingerprint |
-|-----------|------------|-------------|
-| Android | [v2rayNG](https://play.google.com/store/apps/details?id=com.v2ray.ang) | `chrome` |
-| Windows | [v2rayN](https://github.com/2dust/v2rayN), Nekoray | `chrome` |
-| Mac | V2Box, Streisand, FoXray | `chrome` или `safari` |
-| iPhone | Happ Plus, Hiddify, Streisand | `chrome` или `safari` |
+1. **Copy link** или QR в панели → импорт в приложение
+2. Режим: **Global** (весь трафик через VPN)
+3. Android: Settings → **Private DNS → Выкл.**
 
-По умолчанию в `.env`: **`chrome`** (Android + Windows).  
-Если на Mac/iPhone нет интернета — смените на `safari`, перезапустите панель, скопируйте ссылку заново.
-
-### Android — v2rayNG
-
-1. «+» → **Import config from Clipboard** или QR
-2. **Routing** → Global (проксировать всё)
-3. Settings → VPN MTU → `1280`
-4. Settings → **Private DNS → Выкл.** (обязательно!)
-
-### Windows — v2rayN
-
-1. Servers → Import from clipboard
-2. Режим: **Global** (глобальный прокси)
-3. Системный прокси: включить при подключении
-
-### Mac — V2Box / Streisand
-
-1. Импорт ссылки `vless://...`
-2. Режим: **Global / Proxy all**
-3. DNS: **Remote** → `8.8.8.8` или `1.1.1.1`
-4. IPv6: **выключить** (если есть опция)
-
-### iPhone — Happ Plus / Hiddify
-
-1. Вставить ссылку или QR
-2. Режим: глобальный VPN
-3. При проблемах: переимпорт с `fp=safari`
-
-### Проверка
-
-[2ip.ru](https://2ip.ru) — должен показать **IP VPS**, не ваш домашний/мобильный.
+Проверка: [2ip.ru](https://2ip.ru) — IP VPS.
 
 ---
 
@@ -269,7 +240,7 @@ systemctl restart xray
 - неверный порт в ссылке (443 vs 8443) — проверьте `REALITY_PORT` в `.env`
 - старый профиль после смены SNI — удалите и импортируйте заново
 - Android Private DNS включён — выключить
-- Mac без интернета — IPv4-only уже в конфиге; попробуйте `fp=safari`
+- нет интернета после смены ключа — удалите старый профиль, импортируйте ссылку заново
 
 ### Подключено, но интернета нет
 
