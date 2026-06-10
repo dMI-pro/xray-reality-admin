@@ -68,10 +68,16 @@ def get_user_link(identifier: str) -> Optional[dict]:
     user = get_user(identifier)
     if not user:
         return None
+    from admin.stats import get_server_status
+
+    server_status = get_server_status([user])
+    traffic = server_status["traffic"]["user_traffic"].get(user["name"], {})
     return {
         **user,
         "link": build_vless_link(user),
         "server": extract_server_settings(),
+        "traffic_human": traffic.get("monthly_human", "0 B"),
+        "traffic_bytes": int(traffic.get("monthly_bytes", 0)),
     }
 
 
@@ -81,11 +87,18 @@ def dashboard_data() -> dict:
     disabled = [u for u in users if not u["enabled"]]
     from admin.stats import get_server_status
 
+    server = get_server_status(users)
+    user_traffic = server["traffic"].get("user_traffic", {})
+    for user in users:
+        traffic = user_traffic.get(user["name"], {})
+        user["traffic_human"] = traffic.get("monthly_human", "0 B")
+        user["traffic_bytes"] = int(traffic.get("monthly_bytes", 0))
+
     return {
         "users": users,
         "active_count": len(active),
         "disabled_count": len(disabled),
         "total_count": len(users),
-        "server": get_server_status(),
+        "server": server,
         "settings": extract_server_settings(),
     }

@@ -98,3 +98,11 @@ def reality_port() -> int:
 
 def reality_fingerprint() -> str:
     return get_env("REALITY_FINGERPRINT", "chrome").strip() or "chrome"
+
+
+def xray_api_port() -> int:
+    raw = get_env("XRAY_API_PORT", "10085").strip()
+    try:
+        return max(int(raw), 1)
+    except ValueError:
+        return 10085

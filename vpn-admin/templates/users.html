@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-header">
   <h1>Users</h1>
-  <p>{{ data.active_count }} active · {{ data.total_count }} total — click a user for QR and link</p>
+  <p>{{ data.active_count }} active · {{ data.total_count }} total · {{ data.server.traffic.monthly_human }} VPN this month</p>
 </div>
 
 <div class="card">
@@ -31,6 +31,7 @@
           <span class="bad">Disabled</span>
           {% endif %}
           {% if user.note %} · {{ user.note }}{% endif %}
+          · <span class="muted">{{ user.traffic_human }} / month</span>
           · <span class="muted">QR & link →</span>
         </p>
       </div>

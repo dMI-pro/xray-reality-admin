@@ -38,6 +38,10 @@
     <div class="card">
       <p class="card-title">Details</p>
       <div class="info-row">
+        <span class="info-label">Traffic (month)</span>
+        <span class="info-value">{{ user.traffic_human|default('0 B') }}</span>
+      </div>
+      <div class="info-row">
         <span class="info-label">Server</span>
         <span class="info-value"><code>{{ user.server.server_ip }}:{{ user.server.port }}</code></span>
       </div>

@@ -18,7 +18,7 @@
   <div class="stat-card">
     <div class="stat-label">Traffic (month)</div>
     <div class="stat-value {{ data.server.traffic.quota_class }}" style="font-size:22px;">{{ data.server.traffic.monthly_human }}</div>
-    <div class="muted" style="margin-top:4px;font-size:12px;">of {{ data.server.traffic.limit_gb }} GB · {{ data.server.traffic.billing_label }}</div>
+    <div class="muted" style="margin-top:4px;font-size:12px;">of {{ data.server.traffic.limit_gb }} GB · {{ data.server.traffic.billing_label }} · VPN</div>
   </div>
 </div>
 
@@ -54,6 +54,7 @@
   </div>
   <div class="progress"><div class="progress-bar {{ data.server.traffic.quota_class }}" style="width: {{ [data.server.traffic.used_percent, 100]|min }}%;"></div></div>
   <p class="muted">Remaining: {{ data.server.traffic.remaining_human }}. Resets on the 1st of each month.</p>
+  <p class="muted" style="margin-top:8px;">VPS outgoing (interface {{ data.server.traffic.interface }}, for provider quota): {{ data.server.traffic.iface_monthly_human }}</p>
   <p class="muted" style="margin-top:8px;">Since VPS reboot ({{ data.server.traffic.interface }}): {{ data.server.traffic.since_boot_detail }}</p>
 </div>
 

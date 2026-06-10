@@ -17,7 +17,7 @@ from admin.service import (
     remove_user,
 )
 from admin.stats import get_server_status
-from admin.users import init_db, list_users
+from admin.users import init_db
 from admin.xray import build_vless_link, import_existing_clients
 
 logging.basicConfig(level=logging.INFO)
@@ -90,7 +90,11 @@ def format_users(users: list[dict]) -> str:
     lines = []
     for user in users:
         state = "active" if user["enabled"] else "disabled"
-        lines.append(f"• <b>{user['name']}</b> [{state}]\n  <code>{user['uuid']}</code>")
+        traffic = user.get("traffic_human", "0 B")
+        lines.append(
+            f"• <b>{user['name']}</b> [{state}] — {traffic}/month\n"
+            f"  <code>{user['uuid']}</code>"
+        )
     return "\n\n".join(lines)
 
 
@@ -98,15 +102,16 @@ async def cmd_users(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not is_admin(update):
         await deny(update)
         return
-    users = list_users(include_disabled=True)
-    await update.message.reply_text(format_users(users), parse_mode=ParseMode.HTML)
+    data = dashboard_data()
+    await update.message.reply_text(format_users(data["users"]), parse_mode=ParseMode.HTML)
 
 
 async def cmd_active(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not is_admin(update):
         await deny(update)
         return
-    users = list_users(include_disabled=False)
+    data = dashboard_data()
+    users = [user for user in data["users"] if user["enabled"]]
     await update.message.reply_text(format_users(users), parse_mode=ParseMode.HTML)
 
 

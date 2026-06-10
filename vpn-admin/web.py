@@ -16,7 +16,7 @@ from admin.service import (
 )
 from admin.users import init_db
 from admin.stats import make_qr_png
-from admin.xray import build_vless_link, import_existing_clients
+from admin.xray import build_vless_link, import_existing_clients, ensure_stats_config, restart_xray
 
 load_env_file()
 app = Flask(__name__)
@@ -147,6 +147,8 @@ def users_qr(identifier: str):
 def bootstrap() -> None:
     init_db()
     import_existing_clients()
+    if ensure_stats_config():
+        restart_xray()
 
 
 bootstrap()

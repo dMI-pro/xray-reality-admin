@@ -11,7 +11,7 @@ fi
 
 REPO_DIR="/opt/xray-reality-admin"
 BRANCH="${1:-main}"
-RESTART_XRAY="${RESTART_XRAY:-0}"
+RESTART_XRAY="${RESTART_XRAY:-1}"
 
 if [[ ! -d "$REPO_DIR/.git" ]]; then
   echo "Repository not found at $REPO_DIR"
@@ -43,4 +43,4 @@ echo "Commit    : $(git rev-parse --short HEAD) — $(git log -1 --pretty=%s)"
 echo "Panel     : $(systemctl is-active vpn-admin-web)"
 echo "Xray      : $(systemctl is-active xray)"
 echo
-echo "Tip: RESTART_XRAY=1 bash scripts/update-vpn.sh  — also restart Xray"
+echo "Tip: RESTART_XRAY=0 bash scripts/update-vpn.sh  — skip Xray restart"

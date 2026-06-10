@@ -70,12 +70,32 @@ echo "==> Writing Xray config"
 cat > "$CONFIG_DIR/config.json" << EOF
 {
   "log": {"loglevel": "error"},
+  "stats": {},
+  "api": {
+    "tag": "api",
+    "services": ["StatsService"]
+  },
+  "policy": {
+    "levels": {
+      "0": {
+        "statsUserUplink": true,
+        "statsUserDownlink": true
+      }
+    },
+    "system": {
+      "statsInboundUplink": true,
+      "statsInboundDownlink": true,
+      "statsOutboundUplink": true,
+      "statsOutboundDownlink": true
+    }
+  },
   "inbounds": [{
+    "tag": "vless-in",
     "listen": "0.0.0.0",
     "port": ${PORT},
     "protocol": "vless",
     "settings": {
-      "clients": [{"id": "${UUID}", "flow": "xtls-rprx-vision"}],
+      "clients": [{"id": "${UUID}", "flow": "xtls-rprx-vision", "level": 0}],
       "decryption": "none"
     },
     "streamSettings": {
@@ -95,14 +115,24 @@ cat > "$CONFIG_DIR/config.json" << EOF
       "destOverride": ["http", "tls"],
       "routeOnly": true
     }
+  }, {
+    "listen": "127.0.0.1",
+    "port": 10085,
+    "protocol": "dokodemo-door",
+    "settings": {"address": "127.0.0.1"},
+    "tag": "api"
   }],
   "outbounds": [
     {"protocol": "freedom", "tag": "direct"},
-    {"protocol": "blackhole", "tag": "block"}
+    {"protocol": "blackhole", "tag": "block"},
+    {"protocol": "freedom", "tag": "api"}
   ],
   "routing": {
     "domainStrategy": "AsIs",
-    "rules": [{"type": "field", "ip": ["geoip:private"], "outboundTag": "block"}]
+    "rules": [
+      {"type": "field", "inboundTag": ["api"], "outboundTag": "api"},
+      {"type": "field", "ip": ["geoip:private"], "outboundTag": "block"}
+    ]
   }
 }
 EOF

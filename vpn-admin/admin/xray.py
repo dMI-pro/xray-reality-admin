@@ -4,7 +4,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from admin.config import XRAY_BIN, XRAY_CONFIG, load_server_config, reality_fingerprint, reality_port, save_server_config
+from admin.config import XRAY_BIN, XRAY_CONFIG, load_server_config, reality_fingerprint, reality_port, save_server_config, xray_api_port
+
+VLESS_INBOUND_TAG = "vless-in"
+API_INBOUND_TAG = "api"
 
 
 def read_xray_config() -> dict[str, Any]:
@@ -85,13 +88,96 @@ def _detect_server_ip() -> str:
 
 def sync_active_clients(active_users: list[dict]) -> None:
     config = read_xray_config()
+    ensure_stats_config(config)
     inbound = get_inbound(config)
     inbound["settings"]["clients"] = [
-        {"id": user["uuid"], "flow": "xtls-rprx-vision", "email": user["name"]}
+        {"id": user["uuid"], "flow": "xtls-rprx-vision", "email": user["name"], "level": 0}
         for user in active_users
         if user.get("enabled")
     ]
     write_xray_config(config)
+
+
+def ensure_stats_config(config: dict[str, Any] | None = None) -> bool:
+    config = config or read_xray_config()
+    changed = False
+    api_port = xray_api_port()
+
+    if "stats" not in config:
+        config["stats"] = {}
+        changed = True
+
+    api = config.get("api")
+    expected_api = {"tag": API_INBOUND_TAG, "services": ["StatsService"]}
+    if api != expected_api:
+        config["api"] = expected_api
+        changed = True
+
+    policy = config.setdefault("policy", {})
+    levels = policy.setdefault("levels", {})
+    level0 = levels.setdefault("0", {})
+    for key in ("statsUserUplink", "statsUserDownlink"):
+        if level0.get(key) is not True:
+            level0[key] = True
+            changed = True
+
+    system = policy.setdefault("system", {})
+    for key in (
+        "statsInboundUplink",
+        "statsInboundDownlink",
+        "statsOutboundUplink",
+        "statsOutboundDownlink",
+    ):
+        if system.get(key) is not True:
+            system[key] = True
+            changed = True
+
+    inbound = get_inbound(config)
+    if inbound.get("tag") != VLESS_INBOUND_TAG:
+        inbound["tag"] = VLESS_INBOUND_TAG
+        changed = True
+
+    expected_api_inbound = {
+        "listen": "127.0.0.1",
+        "port": api_port,
+        "protocol": "dokodemo-door",
+        "settings": {"address": "127.0.0.1"},
+        "tag": API_INBOUND_TAG,
+    }
+    inbounds = config.setdefault("inbounds", [])
+    api_inbound = next((item for item in inbounds if item.get("tag") == API_INBOUND_TAG), None)
+    if api_inbound != expected_api_inbound:
+        if api_inbound is not None:
+            inbounds.remove(api_inbound)
+        inbounds.append(expected_api_inbound)
+        changed = True
+
+    outbounds = config.setdefault("outbounds", [])
+    if not any(item.get("tag") == API_INBOUND_TAG for item in outbounds):
+        outbounds.append({"protocol": "freedom", "tag": API_INBOUND_TAG})
+        changed = True
+
+    routing = config.setdefault("routing", {})
+    rules = routing.setdefault("rules", [])
+    api_rule = {"type": "field", "inboundTag": [API_INBOUND_TAG], "outboundTag": API_INBOUND_TAG}
+    if not any(
+        rule.get("type") == "field"
+        and rule.get("inboundTag") == [API_INBOUND_TAG]
+        and rule.get("outboundTag") == API_INBOUND_TAG
+        for rule in rules
+    ):
+        rules.insert(0, api_rule)
+        changed = True
+
+    if changed:
+        write_xray_config(config)
+        subprocess.run(
+            [str(XRAY_BIN), "run", "-test", "-config", str(XRAY_CONFIG)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    return changed
 
 
 def restart_xray() -> tuple[bool, str]:

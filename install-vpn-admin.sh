@@ -55,10 +55,13 @@ echo "==> Bootstrapping database"
 cd "$INSTALL_DIR"
 "$INSTALL_DIR/venv/bin/python" - << 'PY'
 from admin.users import init_db
-from admin.xray import import_existing_clients, extract_server_settings
+from admin.xray import import_existing_clients, extract_server_settings, ensure_stats_config, restart_xray
 init_db()
 count = import_existing_clients()
 extract_server_settings()
+if ensure_stats_config():
+    ok, message = restart_xray()
+    print(f"Xray stats enabled, restart: {message}")
 print(f"Imported users: {count}")
 PY
 
