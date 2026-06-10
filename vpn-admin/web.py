@@ -82,13 +82,19 @@ def users_add():
     return redirect(url_for("users_page"))
 
 
+def _redirect_after_user_toggle(identifier: str):
+    if request.form.get("next") == "detail":
+        return redirect(url_for("users_detail", identifier=identifier))
+    return redirect(url_for("users_page"))
+
+
 @app.post("/users/<identifier>/disable")
 @login_required
 def users_disable(identifier: str):
     try:
         disable_user(identifier)
         flash("User disabled", "success")
-        return redirect(url_for("users_detail", identifier=identifier))
+        return _redirect_after_user_toggle(identifier)
     except UserNotFoundError:
         flash("User not found", "error")
     return redirect(url_for("users_page"))
@@ -100,7 +106,7 @@ def users_enable(identifier: str):
     try:
         enable_user(identifier)
         flash("User enabled", "success")
-        return redirect(url_for("users_detail", identifier=identifier))
+        return _redirect_after_user_toggle(identifier)
     except UserNotFoundError:
         flash("User not found", "error")
     return redirect(url_for("users_page"))

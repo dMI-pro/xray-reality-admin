@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Full VPN deploy on VPS (Xray + admin panel). Safe next to Docker on 80/443.
 # Usage:
-#   BRANCH=new-trafic bash scripts/deploy-vpn.sh
+#   BRANCH=main bash scripts/deploy-vpn.sh
 #   REALITY_PORT=8443 bash scripts/deploy-vpn.sh "MyVPN-Name"
 set -euo pipefail
 

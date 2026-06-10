@@ -29,7 +29,7 @@
 ```bash
 ssh root@YOUR_SERVER
 cd /opt/xray-reality-admin
-BRANCH=new-trafic bash scripts/setup-vps-repo.sh   # один раз
+BRANCH=main bash scripts/setup-vps-repo.sh   # один раз
 bash scripts/deploy-vpn.sh "MyVPN-Name"
 ```
 
@@ -37,8 +37,8 @@ bash scripts/deploy-vpn.sh "MyVPN-Name"
 
 ```bash
 ssh root@YOUR_SERVER
-git clone -b new-trafic https://github.com/dMI-pro/xray-reality-admin.git /opt/xray-reality-admin
-BRANCH=new-trafic bash /opt/xray-reality-admin/scripts/setup-vps-repo.sh
+git clone -b main https://github.com/dMI-pro/xray-reality-admin.git /opt/xray-reality-admin
+BRANCH=main bash /opt/xray-reality-admin/scripts/setup-vps-repo.sh
 bash /opt/xray-reality-admin/scripts/deploy-vpn.sh "MyVPN-Name"
 ```
 
@@ -107,12 +107,12 @@ REALITY_PORT=8443
 
 | Путь | Репозиторий | Ветка | Назначение |
 |------|-------------|-------|------------|
-| `/opt/xray-reality-admin/` | [GitHub](https://github.com/dMI-pro/xray-reality-admin) | **new-trafic** | Исходники VPN + скрипты |
+| `/opt/xray-reality-admin/` | [GitHub](https://github.com/dMI-pro/xray-reality-admin) | **main** | Исходники VPN + скрипты |
 | `/opt/vpn-admin/` | — (runtime) | — | Панель, `.env`, `users.db` |
 | `/var/www/...` | свой репо | — | Сайт в Docker |
 
 ```
-GitHub new-trafic  ──git pull──►  /opt/xray-reality-admin/
+GitHub main  ──git pull──►  /opt/xray-reality-admin/
                                         │
                               install-vpn-admin.sh
                                         ▼
@@ -134,7 +134,7 @@ GitHub new-trafic  ──git pull──►  /opt/xray-reality-admin/
 ```bash
 git add .
 git commit -m "feat: ..."
-git push origin new-trafic
+git push origin main
 ```
 
 ### На VPS
@@ -142,7 +142,7 @@ git push origin new-trafic
 ```bash
 ssh YOUR_SERVER
 update-vpn                    # текущая ветка на VPS
-update-vpn new-trafic         # явно
+update-vpn main               # явно
 RESTART_XRAY=1 update-vpn     # с перезапуском Xray
 ```
 

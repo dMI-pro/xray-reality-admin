@@ -57,10 +57,12 @@
         <button class="btn btn-primary copy-btn" type="button" data-copy-target="vless-link" data-copy-label="Copy link">Copy link</button>
         {% if user.enabled %}
         <form class="inline" method="post" action="{{ url_for('users_disable', identifier=user.name) }}">
+          <input type="hidden" name="next" value="detail">
           <button class="btn btn-ghost" type="submit">Disable</button>
         </form>
         {% else %}
         <form class="inline" method="post" action="{{ url_for('users_enable', identifier=user.name) }}">
+          <input type="hidden" name="next" value="detail">
           <button class="btn btn-success" type="submit">Enable</button>
         </form>
         {% endif %}

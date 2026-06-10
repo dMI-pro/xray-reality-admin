@@ -10,7 +10,7 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 REPO_DIR="/opt/xray-reality-admin"
-DEFAULT_BRANCH="${BRANCH:-new-trafic}"
+DEFAULT_BRANCH="${BRANCH:-main}"
 if [[ -d "$REPO_DIR/.git" ]]; then
   DEFAULT_BRANCH="$(git -C "$REPO_DIR" branch --show-current 2>/dev/null || echo "$DEFAULT_BRANCH")"
 fi

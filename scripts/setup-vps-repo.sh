@@ -10,7 +10,7 @@ fi
 
 REPO_URL="${REPO_URL:-https://github.com/dMI-pro/xray-reality-admin.git}"
 REPO_DIR="/opt/xray-reality-admin"
-BRANCH="${BRANCH:-new-trafic}"
+BRANCH="${BRANCH:-main}"
 
 apt-get update -qq
 apt-get install -y -qq git
