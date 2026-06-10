@@ -30,14 +30,12 @@ fi
 chmod +x "$REPO_DIR/scripts/"*.sh "$REPO_DIR/"*.sh
 
 ln -sf "$REPO_DIR/scripts/update-vpn.sh" /usr/local/bin/update-vpn
-ln -sf "$REPO_DIR/scripts/update-portal.sh" /usr/local/bin/update-portal
 
 echo
 echo "============================================"
 echo " VPS repo setup complete"
 echo "============================================"
 echo "VPN repo  : $REPO_DIR"
-echo "Portal    : /opt/ceh-portal (already present)"
 echo
 echo "Deploy VPN (first time or reinstall):"
 echo "  bash $REPO_DIR/scripts/deploy-vpn.sh"
@@ -46,7 +44,3 @@ echo "Update VPN after git push:"
 echo "  update-vpn"
 echo "  update-vpn $BRANCH"
 echo "  RESTART_XRAY=1 update-vpn $BRANCH"
-echo
-echo "Update portal:"
-echo "  update-portal"
-echo "  update-portal staging"
