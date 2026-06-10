@@ -227,16 +227,30 @@ def generate_uuid() -> str:
     return result.stdout.strip()
 
 
-def build_vless_link(user: dict, server: dict[str, Any] | None = None) -> str:
+def build_vless_link(
+    user: dict,
+    server: dict[str, Any] | None = None,
+    fingerprint: str | None = None,
+) -> str:
     server = server or extract_server_settings()
     label = quote(user["name"], safe="")
+    fp = fingerprint or server["fingerprint"]
     return (
         f"vless://{user['uuid']}@{server['server_ip']}:{server['port']}"
         f"?encryption=none&flow={server['flow']}&security=reality"
-        f"&sni={server['sni']}&fp={server['fingerprint']}"
+        f"&sni={server['sni']}&fp={fp}"
         f"&pbk={server['public_key']}&sid={server['short_id']}"
         f"&type=tcp&headerType=none#{label}"
     )
+
+
+def build_platform_links(user: dict, server: dict[str, Any] | None = None) -> dict[str, str]:
+    server = server or extract_server_settings()
+    return {
+        "default": build_vless_link(user, server),
+        "mac_ios": build_vless_link(user, server, fingerprint="safari"),
+        "android_windows": build_vless_link(user, server, fingerprint="chrome"),
+    }
 
 
 def import_existing_clients() -> int:

@@ -127,7 +127,7 @@ def users_detail(identifier: str):
     if not user:
         flash("User not found", "error")
         return redirect(url_for("users_page"))
-    png = make_qr_png(user["link"])
+    png = make_qr_png(user["links"]["mac_ios"])
     qr_data = base64.b64encode(png).decode("ascii")
     return render_template("user_detail.html", user=user, qr_data=qr_data)
 

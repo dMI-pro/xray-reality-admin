@@ -1,7 +1,14 @@
 from typing import Optional
 
 from admin.users import add_user, delete_user, get_user, list_users, set_enabled
-from admin.xray import build_vless_link, extract_server_settings, generate_uuid, restart_xray, sync_active_clients
+from admin.xray import (
+    build_platform_links,
+    build_vless_link,
+    extract_server_settings,
+    generate_uuid,
+    restart_xray,
+    sync_active_clients,
+)
 
 
 class UserExistsError(Exception):
@@ -72,10 +79,13 @@ def get_user_link(identifier: str) -> Optional[dict]:
 
     server_status = get_server_status([user])
     traffic = server_status["traffic"]["user_traffic"].get(user["name"], {})
+    server = extract_server_settings()
+    links = build_platform_links(user, server)
     return {
         **user,
-        "link": build_vless_link(user),
-        "server": extract_server_settings(),
+        "link": links["default"],
+        "links": links,
+        "server": server,
         "traffic_human": traffic.get("monthly_human", "0 B"),
         "traffic_bytes": int(traffic.get("monthly_bytes", 0)),
     }
