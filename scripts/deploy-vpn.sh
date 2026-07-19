@@ -24,6 +24,10 @@ ensure_dns
 PORT="$(pick_reality_port)"
 export REALITY_PORT="$PORT"
 
+# Open the VPN port in the firewall (if ufw is active). The panel port (8080)
+# is opened by install-vpn-admin.sh.
+open_firewall_port "$PORT" tcp
+
 echo "==> Install Xray Reality on port $PORT"
 bash "$REPO_DIR/install-xray-reality.sh" "$SERVER_NAME"
 

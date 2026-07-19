@@ -60,3 +60,12 @@ ensure_env_var() {
   fi
   echo "${key}=${value}" >> "$file"
 }
+
+# Open a port in ufw only if the firewall is active. Safe no-op otherwise.
+open_firewall_port() {
+  local port="$1" proto="${2:-tcp}"
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+    ufw allow "${port}/${proto}" >/dev/null 2>&1 || true
+    echo "==> ufw: allowed ${port}/${proto}" >&2
+  fi
+}
